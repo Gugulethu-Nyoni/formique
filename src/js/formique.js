@@ -151,7 +151,7 @@ class Formique extends FormBuilder {
             "dark-orange", "bright-yellow", "green", "purple", "midnight-blush",
             "deep-blue", "blue", "brown", "orange"
         ];
-        this.formiqueEndpoint = "https://formiqueapi.onrender.com/api/send-email";
+        this.formiqueEndpoint = "https://api.formiquejs.com/api/send-email";
 
         // DISABLE DOM LISTENER 
        document.addEventListener('DOMContentLoaded', () => {

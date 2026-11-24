@@ -1,0 +1,298 @@
+# Formique - Method Structure & Key Components
+
+## Overview
+
+Formique is a dynamic form builder library that renders forms from a schema definition, handles validation, dependency management, dynamic selects, repeaters, and form submissions.
+
+---
+
+## 📁 Class Structure
+
+### `FormBuilder` (Abstract Base)
+```javascript
+class FormBuilder {
+    renderField(type, name, label, validate, attributes, options) {
+        throw new Error('Method renderField must be implemented');
+    }
+}
+```
+
+---
+
+### `Formique` (Main Class) - Constructor
+
+```javascript
+class Formique extends FormBuilder {
+    constructor(formDefinition, formSettings = {}, formParams = {}) {
+        super();
+        // 1. Parse input (string AST or schema array)
+        // 2. Initialize properties
+        // 3. Inject internal CSS
+        // 4. Build form HTML
+        // 5. Render to DOM
+        // 6. Attach event listeners
+        // 7. Initialize dependency graph
+        // 8. Register observers
+        // 9. Attach dynamic select listeners
+        // 10. Setup repeater delegation
+        // 11. Apply theme
+    }
+}
+```
+
+---
+
+## 🔑 Key Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `formSchema` | `Array<Array>` | Field definitions |
+| `formSettings` | `Object` | Theme, submission, behavior settings |
+| `formParams` | `Object` | Form HTML attributes (method, action, etc.) |
+| `formId` | `string` | Generated or provided form ID |
+| `formContainerId` | `string` | DOM container ID |
+| `dependencyGraph` | `Object` | Field dependency relationships |
+| `repeaterManager` | `RepeaterManager` | Handles repeater field logic |
+| `themeColor` | `string` | Custom theme color override |
+| `successMessage` | `string` | Submission success message |
+| `errorMessage` | `string` | Submission error message |
+
+---
+
+## 🔧 Core Rendering Methods
+
+### `renderField(type, name, label, validate, attributes, options, subOptions)`
+**Purpose**: Factory method that routes to specific field renderers
+
+```javascript
+renderField(type, name, label, validate, attributes, options, subOptions) {
+    const fieldRenderMap = {
+        'text': this.renderTextField,
+        'email': this.renderEmailField,
+        'singleSelect': this.renderSingleSelectField,
+        'dynamicSingleSelect': this.renderDynamicSingleSelectField,
+        'repeater': this.renderRepeaterField,
+        // ... etc
+    };
+    return renderMethod.call(this, type, name, label, validate, attributes, options, subOptions);
+}
+```
+
+### Field Renderers (Input Types)
+
+| Method | Field Type |
+|--------|------------|
+| `renderTextField()` | text |
+| `renderEmailField()` | email |
+| `renderNumberField()` | number |
+| `renderPasswordField()` | password |
+| `renderTextAreaField()` | textarea |
+| `renderTelField()` | tel |
+| `renderDateField()` | date |
+| `renderTimeField()` | time |
+| `renderDateTimeField()` | datetime-local |
+| `renderMonthField()` | month |
+| `renderWeekField()` | week |
+| `renderUrlField()` | url |
+| `renderSearchField()` | search |
+| `renderColorField()` | color |
+| `renderFileField()` | file |
+| `renderHiddenField()` | hidden |
+| `renderImageField()` | image |
+| `renderRadioField()` | radio |
+| `renderCheckboxField()` | checkbox |
+| `renderSingleSelectField()` | singleSelect |
+| `renderMultipleSelectField()` | multipleSelect |
+| `renderDynamicSingleSelectField()` | dynamicSingleSelect |
+| `renderRangeField()` | range |
+| `renderRecaptchaField()` | recaptcha |
+| `renderHtmlField()` | html |
+| `renderRepeaterField()` | repeater |
+| `renderSubmitButton()` | submit |
+
+---
+
+## 🎨 Theme Methods
+
+### `applyTheme(theme, formContainerId)`
+Apply predefined theme by name
+```javascript
+// Themes: dark, light, pink, indigo, dark-blue, light-blue, dark-orange, bright-yellow, green, purple, midnight-blush, deep-blue, blue, brown, orange
+form.applyTheme('dark-blue', 'myForm');
+```
+
+### `applyCustomTheme(color, formContainerId)`
+Apply custom theme with hex color
+```javascript
+form.applyCustomTheme('#da42f5', 'myForm');
+```
+
+### `injectInternalStyles()`
+Inject CSS stylesheet into DOM head
+
+---
+
+## 📦 Submission Methods
+
+### `handleEmailSubmission(formId)`
+Handles email/RVSP submissions via API
+
+### `handleOnPageFormSubmission(formId)`
+Handles on-page form submissions via fetch
+
+### `showSuccessMessage(message)`
+Display success message with optional redirect
+
+### `showErrorMessage(message)`
+Display error message
+
+### `processDynamicMessage(message, formData)`
+Replace placeholders like `{fieldName}` with form values
+
+### `validateEmail(email)`
+Email validation helper
+
+---
+
+## 🔗 Dependency Management
+
+### `initDependencyGraph()`
+Builds dependency relationships between fields
+
+### `attachInputChangeListener(parentField)`
+Attaches change/input listeners to parent fields
+
+### `handleParentFieldChange(parentFieldId, value)`
+Updates dependent field visibility when parent changes
+
+### `registerObservers()`
+Registers observers for dependent fields
+
+---
+
+## 🔄 Repeater Methods
+
+### `renderRepeaterField(type, name, label, validate, attributes, blueprint, pathContext)`
+Renders a repeater field with blueprint
+
+### `_setupRepeaterDelegation()`
+Sets up click delegation for add/remove row buttons
+
+### `_normalizeBlueprint(blueprintData)`
+Normalizes repeater blueprint (single field → array)
+
+---
+
+## 🎯 Dynamic Select Methods
+
+### `attachDynamicSelectListeners()`
+Attaches change listeners to dynamic single select fields
+
+### `renderDynamicSingleSelectField()`
+Renders main category dropdown and sub-category fieldsets
+
+---
+
+## ✅ Validation Methods
+
+### `initSubmitValidation()`
+Enables client-side validation before submit
+
+### `isFormValid()`
+Checks if all visible required fields are valid
+
+---
+
+## 🖥️ Rendering Lifecycle
+
+```
+1. Constructor Called
+   ↓
+2. Schema Parsing (AST or Array)
+   ↓
+3. Inject CSS Styles
+   ↓
+4. Build Form HTML (renderFormElement)
+   ↓
+5. Render Fields (renderField → specific renderers)
+   ↓
+6. Render Submit Button
+   ↓
+7. Inject into DOM (renderFormHTML)
+   ↓
+8. Attach Submit Listener
+   ↓
+9. Init Dependency Graph
+   ↓
+10. Register Observers
+   ↓
+11. Attach Dynamic Select Listeners
+   ↓
+12. Setup Repeater Delegation
+   ↓
+13. Apply Theme
+```
+
+---
+
+## 📋 Schema Definition Format
+
+```javascript
+// Field Array: [type, name, label, validate, attributes, options, subOptions]
+
+const field = [
+    'text',                          // type
+    'username',                      // name
+    'Username',                      // label
+    { required: true, minlength: 3 },// validate
+    { placeholder: 'Enter username' },// attributes
+    null,                            // options (for selects)
+    null                             // subOptions (for dynamic select)
+];
+```
+
+---
+
+## 🔄 Submission Flow
+
+```
+User Clicks Submit
+   ↓
+Submit Event Handler
+   ↓
+Check reCAPTCHA (if present)
+   ↓
+Gather Form Data (FormData)
+   ↓
+Compact Repeater Arrays (if enabled)
+   ↓
+Check submitMode
+   ├── 'email'/'rsvp' → handleEmailSubmission()
+   │    ↓
+   │    Send to API endpoint
+   │    ↓
+   │    Show Success/Error Message
+   │
+   └── submitOnPage → handleOnPageFormSubmission()
+        ↓
+        POST to formAction URL
+        ↓
+        Handle Response
+        ↓
+        Show Success/Error Message
+```
+
+---
+
+## 🎨 Theme System
+
+### CSS Variables Used:
+- `--formique-base-bg` - Background color
+- `--formique-base-text` - Text color
+- `--formique-base-shadow` - Box shadow
+- `--formique-base-label` - Label color
+- `--formique-input-border` - Input border color
+- `--formique-focus-color` - Focus state color
+- `--formique-btn-bg` - Button background
+- `--formique-btn-text` - Button text color
+- `--formique-btn-shadow` - Button shadow
