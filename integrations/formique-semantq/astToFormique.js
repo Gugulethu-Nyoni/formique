@@ -716,7 +716,10 @@ buildDynamicSingleSelect(node, rawFieldName) {
     primaryLabel = this.formatLabel(parts[0].replace(/[*!]/g, ''));
     secondaryLabel = this.formatLabel(parts[1].split(':')[0].replace(/[*!]/g, ''));
   }
-  const combinedLabel = `${primaryLabel}-${secondaryLabel}`;
+  const combinedLabel = this.getFieldLabel(
+    attrs,
+    `${primaryLabel}-${secondaryLabel}`
+  );
 
   // 5. Validations & Attributes (Excluding the ones used for scenarios)
   const { validations, attributes } = this.handleAttributes(
@@ -748,7 +751,7 @@ buildDynamicSingleSelect(node, rawFieldName) {
   buildDirective(node) {
     //console.log(`Processing FormDirective: ${node.name.value}`);
    
-    this.formParams['id'] = node.name.value;
+   	this.formParams['id'] = node.name.value;
     // Handle directive specific logic
   }
 
@@ -830,6 +833,27 @@ if (key === 'sendTo') {
 // The rest of the class definition from Part 1 goes here...
 
 
+getFieldLabel(attributes, fallbackLabel) {
+  const labelAttribute = attributes?.find(
+    attr => attr?.type === 'FieldAttribute' && attr?.key === 'label'
+  );
+
+  if (!labelAttribute) return fallbackLabel;
+
+  const value = labelAttribute.value;
+
+  if (value && typeof value === 'object' && value.value !== undefined) {
+    return value.value;
+  }
+
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  return fallbackLabel;
+}
+
+
 buildField(node) {
   const rawFieldName = node.name;
   
@@ -842,7 +866,10 @@ buildField(node) {
   // 2. Resolve Names and Types
   const cleanString = this.cleanFieldName(rawFieldName);
   const cleanFieldName = cleanString.input_name;
-  const fieldLabel = this.formatLabel(cleanFieldName);
+  const fieldLabel = this.getFieldLabel(
+    node.attributes,
+    this.formatLabel(cleanFieldName)
+  );
 
   let fieldType;
   if (cleanString.input_type) {
@@ -963,7 +990,7 @@ handleAttributes(attributesAST, fieldName) {
     // --- STEP 2: Process All Other Attributes ---
     attributesAST.forEach(attr => {
         const key = attr.key;
-        if (key === 'options') return; // Already handled above
+        if (key === 'options' || key === 'label') return; // Already handled above
 
         // Extract the value (handles StringLiterals vs OptionsAttributes)
         let value = extractValue(attr.type === 'OptionsAttribute' ? attr : attr.value);
