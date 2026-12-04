@@ -1,0 +1,142 @@
+Agreed. I think we should refine the design rather than simply add `applicationHandlesSubmission` and leave the existing `submitOnPage` behaviour untouched.
+
+The important distinction is that **Formique should manage the form's lifecycle and presentation, while the application manages the business operation and its outcome.**
+
+That gives us a reusable approach for CrowdKit and other applications.
+
+## **1. Proposed Formique submission contract**
+
+I suggest retaining the existing settings and introducing one new setting:
+
+```
+const formSettings = {
+    submitOnPage: true,
+    devMode: false,
+    logPayload: false,
+    applicationHandlesSubmission: false,
+
+    successMessage: 'Your details have been submitted successfully!',
+    errorMessage: 'An error occurred while submitting the form. Please try again.',
+    loggedOnlyMessage: 'Form data logged to console.'
+};
+```
+
+Their responsibilities should be independent:
+
+| Setting                        | Responsibility                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `submitOnPage`                 | Controls Formique's normal on-page submission behaviour and form presentation  |
+| `devMode`                      | Enables development diagnostics and development-only HTTP testing              |
+| `logPayload`                   | Explicitly enables payload logging                                             |
+| `applicationHandlesSubmission` | Gives the application ownership of the asynchronous submission and its outcome |
+| `successMessage`               | Message displayed when submission succeeds                                     |
+| `errorMessage`                 | Message displayed when submission fails                                        |
+
+One important refinement: `submitOnPage: true` must not automatically mean posting to HTTPBin.
+
+HTTPBin should only be used as a development testing destination, with `devMode: true`. An application-managed form must never accidentally post to HTTPBin.
+
+## **2. The lifecycle we want**
+
+**A. User submits the form**
+
+Formique
+
+Validate fields, capture payload and compact repeaters.
+
+**B. Submission begins**
+
+Formique
+
+Show spinner, disable submit button and dispatch `form:captured`.
+
+**C. Application handles request**
+
+Application
+
+Send API request and handle the response.
+
+Success
+
+**Backend confirms success**
+
+- Show application notification.
+- Replace form with Formique success message.
+
+Failure
+
+**Backend returns error**
+
+- Show application error notification.
+- Restore submit button.
+- Keep form and entered values visible.
+
+This is the key requirement: **an API error must never cause Formique to replace the form with a success message.**
+
+## **3. Formique needs explicit lifecycle methods**
+
+Rather than having the application manipulate Formique's DOM directly, I recommend exposing three public methods:
+
+```
+formique.setSubmitting();
+formique.setSubmissionError();
+formique.setSubmissionSuccess();
+```
+
+Their behaviour:
+
+| Method                   | Behaviour                                                       |
+| ------------------------ | --------------------------------------------------------------- |
+| `setSubmitting()`        | Shows spinner and disables submit button                        |
+| `setSubmissionError()`   | Hides spinner, restores button, keeps form and values           |
+| `setSubmissionSuccess()` | Hides spinner and replaces form with configured success message |
+
+This also gives the application a consistent interface regardless of whether it uses CrowdKit notifications, another notification library, or its own UI.
+
+The application remains responsible for notifications:
+
+```
+// Backend success
+Notifications.show({
+    type: 'success',
+    message: 'Invitations sent successfully.'
+});
+
+// Backend error
+Notifications.show({
+    type: 'error',
+    message: error.message
+});
+```
+
+Formique handles the form lifecycle; it doesn't need to know what `Notifications.show()` is.
+
+## **4. Check all submission scenarios**
+
+| Scenario                                   | Expected behaviour                                 |
+| ------------------------------------------ | -------------------------------------------------- |
+| Normal Formique form, `submitOnPage: true` | Existing on-page submission                        |
+| Contact form using email mode              | Existing email submission                          |
+| Development test, `devMode: true`          | Diagnostics and permitted HTTPBin testing          |
+| Application-managed form                   | Dispatch payload; application owns request         |
+| Application API success                    | Application notification; Formique success message |
+| Application API failure                    | Application notification; form remains populated   |
+| Validation failure                         | Formique validation errors; no API request         |
+| Repeater form                              | Normalized array payload                           |
+| `logPayload: true`                         | Payload logged, independent of submission mode     |
+
+## **5. One thing I want to verify before patching**
+
+We already have the constructor and main submit handler, but I need to inspect the actual implementation of these methods before designing the lifecycle methods:
+
+- `handleOnPageFormSubmission()`
+- `handleEmailSubmission()`
+- `showSuccessMessage()`
+- The error handling inside `handleOnPageFormSubmission()`
+- The spinner and submit-button handling
+
+This matters because I don't want to introduce a second form-replacement mechanism or break the existing contact-form workflow.
+
+**Please paste those methods from&#x20;**`formique-semantq.js`**.**
+
+Then I'll provide one consolidated Python patch script, with exact-match assertions, covering the lifecycle, HTTPBin gating, logging, and application-managed submission. We should preserve backward compatibility for existing Formique users.

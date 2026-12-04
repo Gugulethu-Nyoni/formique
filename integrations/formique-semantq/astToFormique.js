@@ -751,7 +751,7 @@ buildDynamicSingleSelect(node, rawFieldName) {
   buildDirective(node) {
     //console.log(`Processing FormDirective: ${node.name.value}`);
    
-   	this.formParams['id'] = node.name.value;
+    this.formParams['id'] = node.name.value;
     // Handle directive specific logic
   }
 
