@@ -14,6 +14,7 @@
 
 <img src="https://github.com/Gugulethu-Nyoni/formique/blob/main/images/formique-js-form-builder-anyframework.png" alt="Formique JS Form Builder Example">
 
+[Align with primary readme]
 
 If you want a quick guide for `@formique/semantq`, please visit:
 [Formique Semantq Guide](https://github.com/Gugulethu-Nyoni/formique/tree/main/integrations/formique-semantq)
