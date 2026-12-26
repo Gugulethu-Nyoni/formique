@@ -1,48 +1,3 @@
-# Formique JS Form Builder Documentation
-
-[![NPM](https://img.shields.io/npm/v/formique.svg)](https://www.npmjs.com/package/formique)
-[![NPM Downloads](https://img.shields.io/npm/dt/formique.svg)](https://www.npmjs.com/package/formique)
-[![GitHub Stars](https://img.shields.io/github/stars/Gugulethu-Nyoni/formique.svg)](https://github.com/Gugulethu-Nyoni/formique/stargazers)
-[![GitHub Issues](https://img.shields.io/github/issues/Gugulethu-Nyoni/formique.svg)](https://github.com/Gugulethu-Nyoni/formique/issues)
-<a href="https://github.com/Gugulethu-Nyoni/formique/blob/main/LICENSE">
-  <img alt="Formique uses the MIT license" src="https://img.shields.io/github/license/Gugulethu-Nyoni/formique" style="max-width: 100%;">
-</a>
-[![GitHub Workflow](https://img.shields.io/github/workflow/status/Gugulethu-Nyoni/formique/CI/main.svg)](https://github.com/Gugulethu-Nyoni/formique/actions)
-
-[![](https://data.jsdelivr.com/v1/package/npm/formique/badge)](https://www.jsdelivr.com/package/npm/formique)
-
-
-<img src="https://github.com/Gugulethu-Nyoni/formique/blob/main/images/formique-js-form-builder-anyframework.png" alt="Formique JS Form Builder Example">
-
-
-If you want a quick guide for `@formique/semantq`, please visit:
-[Formique Semantq Guide](https://github.com/Gugulethu-Nyoni/formique/tree/main/integrations/formique-semantq)
-
-
-## Table of Contents
-
-- [About Formique](#about-formique)
-- [Accessibility Compliance](#accessibility-compliance)
-- [Key Features](#key-features)
-- [Why Choose Formique?](#why-choose-formique)
-- [Form Input Types Covered](#form-input-types-covered)
-- [How to Write Form Schema](#how-to-write-form-schema)
-- [Installation](#installation)
-- [Full Vanilla JS Implementation](#full-vanilla-js-implementation)
-- [Form Schema Example](#form-schema-example)
-- [Invoking the Formique Class](#invoking-the-formique-class)
-- [Complete List of Form Parameters](#full-list-of-possible-form-parameters)
-- [Complete List of Form Settings](#complete-list-of-form-settings)
-- [Dynamic Drop-Down Schema](#dynamic-drop-down-schema)
-- [Nested Conditionality Logic - Schema Definition](#nested-conditionality-logic---schema-definition)
-- [Dynamic Fields with Repeater](#dynamic-fields-with-repeater)
-- [Styling the Form](#styling-the-form)
-- [Form Submission API](#form-submission-api)
-- [Google reCAPTCHA Integration](#google-recaptcha-integration)
-- [Other Implementation Guides](#other-implementation-guide)
-- [Contribute](#contribute)
-- [License](#license)
-- [Keywords](#keywords)
 
 ## About Formique
 
@@ -647,7 +602,7 @@ When submit the filled form it will be submitted to the test `POST` api end poin
         // Optional settings...
     };
 
-    const form = new Formique(formSchema, formParams, formSettings);
+    const form = new Formique(formSchema, formSettings, formParams);
     ```
 
 ### Other Formats
@@ -706,7 +661,7 @@ If you want use the provided `CSS` please include this CDN link in your page hea
             ['submit', 'submitButton', 'Submit'],
         ];
 
-        const form = new Formique(formParams, formSchema);
+        const form = new Formique(formSchema, formSettings, formParams);
         
 
     </script>
@@ -876,8 +831,10 @@ const formSettings = {
   disableStyles: false,             // Set to true to prevent Formique from injecting internal CSS
 
   // --- Submission ---
-  submitOnPage: true,               // Enable form submission on the same page without navigation
-  submitMode: 'email',              // Submission mode: 'email' or 'rsvp' (requires submitOnPage: true)
+  submitOnPage: true,               // Enable on-page submission behaviour
+  applicationHandlesSubmission: false, // Set true when the application performs the API request
+  loadingMessage: 'Submitting...',  // Message shown while an application-managed request is running
+  submitMode: 'email',              // Cloud submission mode: 'email' or 'rsvp'
   sendTo: [                         // Recipient email(s) — required if submitMode is 'email' or 'rsvp'
     'contacts@website.com',
     'admin@someentity.com'
@@ -905,6 +862,10 @@ const formSettings = {
   // --- Container ---
   formContainerId: 'form-div',      // Target container by ID (default is 'formique')
 
+  // --- Development ---
+  devMode: false,                   // Enables development diagnostics and HTTPBin testing
+  logPayload: false,                // Explicitly enables captured-payload logging
+
   // --- Framework ---
   framework: 'semantq',             // Specify framework for syntax transformations (e.g., 'semantq', 'svelte','react','vue')
 };
@@ -915,6 +876,8 @@ const formSettings = {
 - **theme**: Defines the appearance of the form. Options include `"dark-blue"`, `"light"`, and more, allowing for customization based on your application's UI.
 
 - **submitOnPage**: Controls whether the form submission should happen on the same page (`true`) - omit if you don't need this feature. 
+\n- **applicationHandlesSubmission**: Explicitly opts into application-managed submission. Formique renders the form, validates it, captures and normalises the payload, and exposes its submission lifecycle UI; the application performs the actual API request and reports its outcome through Formique's lifecycle methods. Defaults to `false`.
+- **loadingMessage**: Sets the message displayed while an application-managed submission is in progress.
 
 - **successMessage**: The message displayed to the user after a successful form submission in the context of enabled submitOnPage. This can be customized to fit the context of the form. If submitOnPage is enabled and the successMessage parameter is not defined, Formique will display the default success message upon form submission: "Your details have been submitted successfully!"
 
@@ -1493,38 +1456,53 @@ Below is an alphabetically grouped list of all unique CSS class selectors used i
 
 ## Testing Form Submission with `submitOnPage`
 
-For testing purposes, you can define the `method` as `"POST"` in the `formParams` object. This allows you to simulate and test form submissions using Formique's built-in functionality.
+Formique supports on-page submission for testing and production workflows. Development diagnostics are controlled separately through `devMode`.
 
-### Example:
+### Development Mode
 
 ```javascript
+const formSettings = {
+  submitOnPage: true,
+  devMode: true
+};
+
 const formParams = {
-    method: "POST",
-    // other params
+  method: 'POST'
 };
 ```
 
-## Configuration Steps:
+When `devMode: true` is enabled, Formique enables development diagnostics and permits the default HTTPBin testing destination:
 
-- **Omit the `action` parameter** in the `formSettings`. This way, Formique will serialize the form data upon submission and send it to the `https://httpbin.org/post` endpoint.
+```text
+https://httpbin.org/post
+```
 
-- **Console Logging**: The response, along with the actual form data, will be logged in the browser's console, allowing you to review and verify the submission process.
+HTTPBin is for development and testing only. It is not a production API endpoint. Do not assume that omitting `formParams.action` creates a production endpoint.
 
-## How It Works:
+### Custom Endpoints
 
-- **Fetch API-Based Form Submission**: By omitting the `action` parameter, Formique uses the Fetch API to send the form data to `https://httpbin.org/post`. This sets up a functional testing environment where you can observe the data handling without needing an immediate backend setup.
-
-- **Transition to Custom Endpoints**: Once you've tested the form submission, you can define your own `action` URL or endpoint in the `formParams` object. This allows you to direct the form data to your specified backend and handle it according to your application's needs.
-
-### Example for Custom Endpoint:
+For Formique-managed submissions, configure the endpoint using `formParams.action` and the HTTP method using `formParams.method`:
 
 ```javascript
 const formParams = {
-    method: "POST", // OR GET, ETC 
-    action: "https://your-custom-endpoint.com/submit"
+  method: 'POST',
+  action: 'https://your-custom-endpoint.com/submit'
 };
 ```
-This approach helps you smoothly transition from testing to production, giving you control over where and how your form data is processed.
+
+For application-managed submissions, set `applicationHandlesSubmission: true` and make the request from your application. See the **Application-managed submission** section under [Form Submission API](#form-submission-api).
+
+### Payload Logging
+
+Payload logging is independent of development mode:
+
+```javascript
+const formSettings = {
+  logPayload: true
+};
+```
+
+Keep `devMode` and `logPayload` disabled in production unless diagnostics or payload logging are deliberately required.
 
 # Form Submission API
 
@@ -1583,6 +1561,144 @@ const formParams = {
 };
 ```
 
+## Application-managed submission
+
+Formique separates form rendering and payload capture from network transport. When your application needs to control authentication, API requests, business logic, or custom workflows, use application-managed submission.
+
+Set `applicationHandlesSubmission: true` explicitly:
+
+```javascript
+const formSettings = {
+  formContainerId: 'contact-form-container',
+  submitOnPage: true,
+  applicationHandlesSubmission: true,
+  validateBeforeSubmit: true,
+  loadingMessage: 'Submitting...',
+  successMessage: 'Your message has been submitted.',
+  errorMessage: 'Submission failed. Please try again.'
+};
+
+const formParams = {
+  id: 'contact-form',
+  method: 'POST'
+};
+
+const formique = new Formique(formSchema, formSettings, formParams);
+```
+
+Mount Formique in the matching container:
+
+```html
+<div id="contact-form-container"></div>
+```
+
+Listen for the `form:captured` event on the generated form element. The captured payload is available as `event.detail`:
+
+```javascript
+const formElement = document.getElementById('contact-form');
+
+if (!formElement) {
+  throw new Error('Form element was not rendered.');
+}
+
+formElement.addEventListener('form:captured', async (event) => {
+  try {
+    formique.setSubmitting();
+
+    const response = await fetch('/api/contact', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(event.detail)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result?.message || 'Submission failed.');
+    }
+
+    formique.setSubmissionSuccess();
+  } catch (error) {
+    formique.setSubmissionError(
+      error.message || 'Submission failed. Please try again.'
+    );
+  }
+});
+```
+
+In this mode:
+
+- Formique renders the form and performs its configured validation.
+- Formique captures the submitted values and normalises repeater fields.
+- The application performs the actual API request.
+- The application reports the request outcome through Formique's lifecycle methods.
+- Formique does not make a second HTTP request of its own.
+
+### Application-managed lifecycle methods
+
+**`setSubmitting()`**
+
+Call this when the application starts its API request. Formique displays the loading state, disables the submit button, clears previous inline submission errors, and keeps the form visible.
+
+```javascript
+formique.setSubmitting();
+```
+
+**`setSubmissionError(message)`**
+
+Call this when the application request fails. Formique hides the spinner, re-enables the submit button, preserves the entered values, and displays an inline error.
+
+```javascript
+formique.setSubmissionError('The request failed. Please try again.');
+```
+
+If no custom message is supplied, Formique uses the configured `errorMessage`.
+
+**`setSubmissionSuccess(message)`**
+
+Call this only after the application confirms that the request succeeded. Formique replaces the form with the configured success message.
+
+```javascript
+formique.setSubmissionSuccess('Your submission was received.');
+```
+
+If no custom message is supplied, Formique uses the configured `successMessage`.
+
+### Submission responsibilities
+
+| Responsibility | Formique-managed submission | Application-managed submission |
+|---|---|---|
+| Render form | Formique | Formique |
+| Validate form | Formique | Formique |
+| Capture payload | Formique | Formique |
+| Normalise repeater fields | Formique | Formique |
+| Perform HTTP request | Formique | Application |
+| Show loading state | Formique | Formique through `setSubmitting()` |
+| Report request failure | Formique | Application through `setSubmissionError()` |
+| Show success state | Formique | Formique through `setSubmissionSuccess()` |
+
+**Important:** `applicationHandlesSubmission` defaults to `false`. Enable it only when your application is responsible for making the request. Do not attach multiple submission controllers to the same form or make a second request for the same captured submission.
+
+## Repeater Payload Normalisation
+
+Formique automatically normalises repeater fields into structured arrays when capturing submissions. Applications should consume the normalised payload rather than manually parsing indexed repeater fields.
+
+The advanced `compactRepeaterArrays` setting can override this behaviour:
+
+```javascript
+const formSettings = {
+  compactRepeaterArrays: false
+};
+```
+
+- Omitted: repeater arrays are automatically normalised.
+- `true`: explicitly enables repeater normalisation.
+- `false`: preserves the raw repeater field representation.
+
+For ordinary applications, omit this setting and use the default normalisation.
+
 ## Google reCAPTCHA Integration
 
 If you want to implement **Google reCAPTCHA**, remember to include the following script in the `<head>` section of your HTML page:
@@ -1600,6 +1716,15 @@ In addition to external stylesheets, individual form elements can be styled dire
 
 # Other Implementation Guide
 
+## Semantq Integration
+
+For Semantq-specific installation, component structure, smQL API requests, and application-managed submission examples, see the [Formique Semantq Integration Guide](integrations/formique-semantq).
+
+Install the Semantq integration package with:
+
+```bash
+npm i @formique/semantq
+```
 
 ## Formique Low Code
 For non-technical users, see the [Formique Low Code Guide](docs/LowCodeGuide.md).
